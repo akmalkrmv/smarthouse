@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartHouse — Intelligent Home Controller</title>
+  <meta name="description"
+    content="Upload your floor plan and take full control of every room's appliances — AC, heating, fans, lights & more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <!-- ══════════════════ APP WRAPPER ══════════════════ -->
+  <div id="app">
+
+    <!-- ── HEADER ── -->
+    <header id="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon">⌂</span>
+          <span class="logo-text">Smart<strong>House</strong></span>
+        </div>
+
+        <nav class="header-nav" id="headerNav">
+          <button class="nav-btn active" id="navUpload" onclick="App.goTo('upload')">Upload Plan</button>
+          <button class="nav-btn" id="navEditor" onclick="App.goTo('editor')" disabled>Edit Rooms</button>
+          <button class="nav-btn" id="navDashboard" onclick="App.goTo('dashboard')" disabled>Dashboard</button>
+        </nav>
+
+        <div class="header-actions">
+          <button class="btn-icon" id="btnReset" title="Reset project" onclick="App.reset()">↺</button>
+          <span class="status-dot" id="statusDot"></span>
+          <span class="status-label" id="statusLabel">No floor plan</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ══════════════════ SCREENS ══════════════════ -->
+
+    <!-- ── SCREEN 1: UPLOAD ── -->
+    <section id="screenUpload" class="screen active">
+      <div class="upload-page">
+
+        <!-- Plans section (hidden when no plans exist) -->
+        <div id="plansSection" style="display:none" class="plans-section">
+          <div class="plans-section-header">
+            <h2>Your Floor Plans</h2>
+            <span class="plans-count-badge" id="plansBadge"></span>
+          </div>
+          <div class="plans-grid" id="plansGrid"></div>
+          <div class="plans-divider"><span>— or add a new plan —</span></div>
+        </div>
+
+        <!-- Upload area -->
+        <div class="upload-hero">
+          <div class="upload-tagline">
+            <h1>Your Home, <span class="gradient-text">Intelligently Controlled</span></h1>
+            <p>Upload your floor plan image and we'll turn every room into a smart control hub.</p>
+          </div>
+
+          <div class="upload-card" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" hidden />
+            <div class="upload-icon">🏠</div>
+            <h2>Drop your floor plan here</h2>
+            <p>Supports PNG, JPG, SVG, WebP — creates a new plan</p>
+            <button class="btn-primary" onclick="document.getElementById('fileInput').click()">Browse File</button>
+            <div class="upload-divider"><span>or try a demo</span></div>
+            <button class="btn-ghost" onclick="App.loadDemo()">Load Demo Floor Plan</button>
+          </div>
+
+          <div class="upload-features">
+            <div class="feature-chip">✦ Draw room zones</div>
+            <div class="feature-chip">✦ Control AC, heating &amp; fans</div>
+            <div class="feature-chip">✦ Schedule appliances</div>
+            <div class="feature-chip">✦ Multi-plan support</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ── SCREEN 2: EDITOR ── -->
+    <section id="screenEditor" class="screen">
+      <div class="editor-layout">
+
+        <!-- Sidebar -->
+        <aside class="editor-sidebar">
+          <h3>Room Manager</h3>
+          <p class="sidebar-hint">Click corners on the floor plan to draw a room polygon. Double-click to close the
+            shape.</p>
+
+          <div class="tool-group">
+            <p class="tool-group-label">Draw Tools</p>
+            <button class="tool-btn active" id="toolDraw" onclick="Editor.setTool('draw')">
+              <span>✏️</span> Polygon
+            </button>
+            <button class="tool-btn" id="toolRect" onclick="Editor.setTool('rect')">
+              <span>⬜</span> Rectangle
+            </button>
+            <button class="tool-btn" id="toolSmart" onclick="Editor.setTool('smart')">
+              <span>🪄</span> Smart Detect
+            </button>
+          </div>
+
+          <div class="tool-group">
+            <p class="tool-group-label">Selection</p>
+            <button class="tool-btn" id="toolSelect" onclick="Editor.setTool('select')">
+              <span>↖</span> Select Room
+            </button>
+            <button class="tool-btn danger" id="toolDelete" onclick="Editor.deleteSelected()">
+              <span>🗑</span> Delete Selected
+            </button>
+          </div>
+
+          <div id="roomList" class="room-list">
+            <p class="empty-hint">No rooms yet. Start drawing!</p>
+          </div>
+
+          <div class="editor-sidebar-actions">
+            <button class="btn-ghost" style="font-size:.8rem;padding:8px 12px" onclick="Editor.clearAllRooms()">🗑 Clear
+              All</button>
+            <button class="btn-primary" style="flex:1" onclick="App.goTo('dashboard')" id="btnGoDashboard" disabled>
+              Dashboard →
+            </button>
+          </div>
+        </aside>
+
+        <!-- Canvas area -->
+        <main class="editor-canvas-area">
+          <div class="canvas-container" id="canvasContainer">
+            <img id="floorPlanImg" alt="Floor plan" />
+            <canvas id="editorCanvas"></canvas>
+            <div class="canvas-hint" id="canvasHint">Click to place vertices · Double-click to close room</div>
+          </div>
+        </main>
+
+      </div>
+    </section>
+
+    <!-- ── SCREEN 3: DASHBOARD ── -->
+    <section id="screenDashboard" class="screen">
+      <div class="dashboard-layout">
+
+        <!-- Floor plan + SVG overlay -->
+        <main class="dashboard-map-area">
+          <div class="map-container" id="mapContainer">
+            <img id="dashFloorPlan" alt="Floor plan" />
+            <svg id="dashSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="dot dot-active"></span> Active</span>
+            <span class="legend-item"><span class="dot dot-partial"></span> Partial</span>
+            <span class="legend-item"><span class="dot dot-off"></span> Off</span>
+          </div>
+        </main>
+
+        <!-- Control Panel -->
+        <aside class="dashboard-panel" id="dashPanel">
+
+          <!-- Rooms List (always visible) -->
+          <div class="dash-rooms-list-section">
+            <div class="dash-rooms-list-header">
+              <h4>🏠 Rooms</h4>
+            </div>
+            <div id="dashRoomsList" class="dash-rooms-list"></div>
+          </div>
+
+          <div class="panel-placeholder" id="panelPlaceholder">
+            <div class="panel-icon">👈</div>
+            <h3>Select a Room</h3>
+            <p>Click any room on the floor plan to control its appliances.</p>
+          </div>
+          <div class="panel-room" id="panelRoom" style="display:none">
+            <div class="panel-room-header">
+              <div>
+                <h2 id="panelRoomName">Living Room</h2>
+                <span class="panel-room-status" id="panelRoomStatus">All off</span>
+              </div>
+              <button class="btn-icon-lg" id="btnMasterToggle" onclick="Dashboard.masterToggle()"
+                title="Toggle all">⏻</button>
+            </div>
+
+            <!-- Appliance cards -->
+            <div class="appliances-grid" id="appliancesGrid">
+              <!-- Filled by JS -->
+            </div>
+
+            <!-- Scheduler -->
+            <div class="scheduler-section">
+              <h4>⏰ Schedule</h4>
+              <div class="schedule-form">
+                <label>Turn ON at</label>
+                <input type="time" id="schedOnTime" />
+                <label>Turn OFF at</label>
+                <input type="time" id="schedOffTime" />
+                <div class="schedule-appliances" id="schedAppliances"></div>
+                <button class="btn-primary w-full" onclick="Dashboard.saveSchedule()">Save Schedule</button>
+              </div>
+              <div id="scheduleList" class="schedule-list"></div>
+            </div>
+
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+  </div><!-- /app -->
+
+  <!-- ══════════════════ TOAST ══════════════════ -->
+  <div id="toast" class="toast"></div>
+
+  <!-- ══════════════════ SCRIPTS ══════════════════ -->
+  <script src="js/store.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
